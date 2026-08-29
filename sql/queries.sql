@@ -150,7 +150,7 @@ WITH dish_counts AS (
     SELECT
         r.city,
         o.order_item,
-        COUNT(*) AS order_count,
+        COUNT(o.order_id) AS order_count,
         RANK() OVER (
             PARTITION BY r.city
             ORDER BY COUNT(*) DESC
@@ -184,3 +184,215 @@ WHERE YEAR(o.order_date) = 2023
       FROM orders
       WHERE YEAR(order_date) = 2024
   );
+  
+
+-- Q. 9 Cancellation Rate Comparison:
+-- Calculate and compare the order cancellation rate for each restaurant
+-- between the current year (2024) and the previous year (2023).
+
+SELECT
+    r.restaurant_name,
+
+    ROUND(
+        100 * SUM(o.order_status = 'Cancelled'
+                  AND YEAR(o.order_date) = 2023)
+        / SUM(YEAR(o.order_date) = 2023),
+        2
+    ) AS cancel_rate_2023,
+
+    ROUND(
+        100 * SUM(o.order_status = 'Cancelled'
+                  AND YEAR(o.order_date) = 2024)
+        / SUM(YEAR(o.order_date) = 2024),
+        2
+    ) AS cancel_rate_2024
+
+FROM orders AS o
+JOIN restaurants AS r
+    ON o.restaurant_id = r.restaurant_id
+
+WHERE YEAR(o.order_date) IN (2023, 2024)
+
+GROUP BY r.restaurant_id, r.restaurant_name;
+ 
+ 
+-- Q. 10 Rider Average Delivery Time:
+-- Determine each rider's average delivery time for delivered orders.
+
+SELECT
+    r.rider_id,
+    r.rider_name,
+    SEC_TO_TIME(
+        AVG(
+            CASE
+                WHEN d.delivery_time >= o.order_time
+                THEN TIME_TO_SEC(
+                    TIMEDIFF(d.delivery_time, o.order_time)
+                )
+                ELSE TIME_TO_SEC(
+                    TIMEDIFF(
+                        ADDTIME(d.delivery_time, '24:00:00'),
+                        o.order_time
+                    )
+                )
+            END
+        )
+    ) AS avg_delivery_time
+FROM deliveries AS d
+JOIN orders AS o
+    ON d.order_id = o.order_id
+JOIN riders AS r
+    ON d.rider_id = r.rider_id
+WHERE o.order_status = 'Delivered'
+  AND d.delivery_status = 'Delivered'
+GROUP BY r.rider_id, r.rider_name
+ORDER BY avg_delivery_time;
+
+-- Q. 11 Monthly Restaurant Growth Ratio:
+-- Calculate each restaurant's monthly growth ratio based on the total number
+-- of delivered orders.
+
+WITH growth_ratio AS (
+    SELECT
+        o.restaurant_id,
+        DATE_FORMAT(o.order_date, '%Y-%m') AS month,
+        COUNT(o.order_id) AS cr_month_orders,
+
+        LAG(COUNT(o.order_id), 1) OVER (
+            PARTITION BY o.restaurant_id
+            ORDER BY DATE_FORMAT(o.order_date, '%Y-%m')
+        ) AS prev_month_orders
+
+    FROM orders AS o
+    JOIN deliveries AS d
+        ON o.order_id = d.order_id
+
+    WHERE d.delivery_status = 'Delivered'
+
+    GROUP BY
+        o.restaurant_id,
+        DATE_FORMAT(o.order_date, '%Y-%m')
+
+    ORDER BY
+        o.restaurant_id,
+        month
+)
+
+SELECT
+    restaurant_id,
+    month,
+    prev_month_orders,
+    cr_month_orders,
+    ROUND(
+        (cr_month_orders - prev_month_orders)
+        / NULLIF(prev_month_orders, 0) * 100,
+        2
+    ) AS growth_ratio
+FROM growth_ratio
+ORDER BY restaurant_id, month;
+
+-- Q. 12 Customer Segmentation:
+-- Segment customers into 'Gold' or 'Silver' based on their total spending.
+-- Customers whose total spending is above the average customer spending
+-- are classified as 'Gold'; otherwise, they are classified as 'Silver'.
+-- Determine the total number of customers, total orders, and total revenue
+-- for each segment.
+
+WITH customer_spending AS (
+    SELECT
+        customer_id,
+        COUNT(order_id) AS total_orders,
+        SUM(total_amount) AS total_spending
+    FROM orders
+    GROUP BY customer_id
+),
+
+average_spending AS (
+    SELECT
+        AVG(total_spending) AS avg_customer_spending
+    FROM customer_spending
+)
+
+SELECT
+    CASE
+        WHEN cs.total_spending > a.avg_customer_spending
+            THEN 'Gold'
+        ELSE 'Silver'
+    END AS customer_segment,
+    COUNT(cs.customer_id) AS total_customers,
+    SUM(cs.total_orders) AS total_orders,
+    SUM(cs.total_spending) AS total_revenue
+FROM customer_spending AS cs
+CROSS JOIN average_spending AS a
+GROUP BY customer_segment
+ORDER BY customer_segment;
+
+-- Q. 13 Rider Monthly Earnings:
+-- Calculate each rider's total monthly earnings, assuming they earn 8% of the order amount.
+
+SELECT
+    d.rider_id,
+    DATE_FORMAT(o.order_date, '%Y-%m') AS month,
+    SUM(o.total_amount) AS revenue,
+    ROUND(SUM(o.total_amount) * 0.08, 2) AS riders_earning
+FROM orders AS o
+JOIN deliveries AS d
+    ON o.order_id = d.order_id
+WHERE o.order_status = 'Delivered'
+  AND d.delivery_status = 'Delivered'
+GROUP BY d.rider_id, DATE_FORMAT(o.order_date, '%Y-%m')
+ORDER BY d.rider_id, month;
+
+-- Q. 14 Rider Ratings Analysis:
+-- Find the number of 5-star, 4-star, and 3-star ratings each rider has.
+-- Riders receive ratings based on delivery time.
+-- Below 20 minutes = 5 stars.
+-- 20 to below 25 minutes = 4 stars.
+-- 25 minutes and above = 3 stars.
+
+SELECT
+    rider_id,
+    stars,
+    COUNT(*) AS total_stars
+FROM (
+    SELECT
+        rider_id,
+        delivery_took_time,
+        CASE
+            WHEN delivery_took_time < 20 THEN '5 star'
+            WHEN delivery_took_time >= 20
+                 AND delivery_took_time < 25 THEN '4 star'
+            ELSE '3 star'
+        END AS stars
+    FROM (
+        SELECT
+            o.order_id,
+            o.order_time,
+            d.delivery_time,
+
+            CASE
+                WHEN d.delivery_time >= o.order_time
+                THEN TIME_TO_SEC(
+                    TIMEDIFF(d.delivery_time, o.order_time)
+                ) / 60
+
+                ELSE TIME_TO_SEC(
+                    TIMEDIFF(
+                        ADDTIME(d.delivery_time, '24:00:00'),
+                        o.order_time
+                    )
+                ) / 60
+            END AS delivery_took_time,
+
+            d.rider_id
+
+        FROM orders AS o
+        JOIN deliveries AS d
+            ON o.order_id = d.order_id
+
+        WHERE d.delivery_status = 'Delivered'
+    ) AS t1
+) AS t2
+
+GROUP BY rider_id, stars
+ORDER BY rider_id, stars;
