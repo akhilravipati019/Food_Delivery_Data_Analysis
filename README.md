@@ -1,5 +1,7 @@
 # 🍔 Food Delivery Data Analysis
 
+🔗 **Repo:** [github.com/akhilravipati019/Food_Delivery_Data_Analysis](https://github.com/akhilravipati019/Food_Delivery_Data_Analysis)
+
 An end-to-end SQL analytics project on a simulated food-delivery platform (think Swiggy/Zomato-style operations), covering customers, restaurants, riders, orders, and deliveries. The project includes the raw dataset, a relational schema, an ER diagram, and 16 business-driven SQL queries answering real operational questions — customer behavior, restaurant performance, rider efficiency, and revenue segmentation.
 
 ---
@@ -20,7 +22,7 @@ Food_Delivery_Data_Analysis/
 │   ├── schema.sql           # Table definitions, keys & constraints
 │   └── queries.sql          # 16 business questions solved in SQL
 │
-├── ER_diagram.png           # Entity-relationship diagram of the schema
+├── ER_diagram.png           # Entity-relationship diagram of the schema (shown below)
 └── README.md
 ```
 
@@ -42,7 +44,9 @@ Food_Delivery_Data_Analysis/
 - One order → exactly one delivery
 - One rider → many deliveries
 
-See `ER_diagram.png` for the full visual schema.
+### 📐 ER Diagram
+
+![ER Diagram](ER_diagram.png)
 
 ### ✅ Data Quality Notes
 The dataset was validated for cleanliness before analysis:
@@ -68,7 +72,7 @@ The `sql/queries.sql` file solves the following problems using joins, window fun
 5. Restaurant revenue ranking within each city
 6. Highest-revenue restaurant per city, ranked globally
 7. Most popular dish per city
-8. Customer churn — active in 2023, inactive in 2024
+8. Customer churn — active in 2024, inactive in 2025
 9. Year-over-year cancellation rate comparison per restaurant
 10. Average delivery time per rider
 11. Monthly restaurant growth ratio (order volume MoM)
