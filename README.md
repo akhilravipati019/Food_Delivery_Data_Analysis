@@ -1,4 +1,4 @@
-# 🍔 Food Delivery Data Analysis
+#  Food Delivery Data Analysis
 
 🔗 **Repo:** [github.com/akhilravipati019/Food_Delivery_Data_Analysis](https://github.com/akhilravipati019/Food_Delivery_Data_Analysis)
 
@@ -6,7 +6,7 @@ An end-to-end SQL analytics project on a simulated food-delivery platform (think
 
 ---
 
-## 📁 Repository Structure
+##  Repository Structure
 
 ```
 Food_Delivery_Data_Analysis/
