@@ -28,7 +28,7 @@ Food_Delivery_Data_Analysis/
 
 ---
 
-## 🗄️ Dataset Overview
+##  Dataset Overview
 
 | Table | Rows | Key Columns |
 |---|---|---|
@@ -44,11 +44,11 @@ Food_Delivery_Data_Analysis/
 - One order → exactly one delivery
 - One rider → many deliveries
 
-### 📐 ER Diagram
+###  ER Diagram
 
 ![ER Diagram](ER_diagram.png)
 
-### ✅ Data Quality Notes
+###  Data Quality Notes
 The dataset was validated for cleanliness before analysis:
 - No missing values or duplicate primary keys across any table
 - 100% referential integrity (`orders` ↔ `customers`/`restaurants`, `deliveries` ↔ `orders`/`riders`)
@@ -57,11 +57,10 @@ The dataset was validated for cleanliness before analysis:
 - All delivery times fall within a realistic 2–60 minute window of the order time
 - All orders fall within their restaurant's stated opening hours
 
-**Known caveat:** cancelled orders still carry a completed `delivery_time` and assigned `rider_id`, which is logically inconsistent (a cancelled order shouldn't have a finished delivery). Additionally, `total_amount` does not correlate with `order_item` — pricing appears randomly generated rather than tied to a fixed menu, indicating this is a synthetic dataset intended for practice/analysis rather than a real transactional log.
 
 ---
 
-## 🔍 Business Questions Answered
+##  Business Questions Answered
 
 The `sql/queries.sql` file solves the following problems using joins, window functions (`RANK`, `DENSE_RANK`, `LAG`), CTEs, and conditional aggregation:
 
@@ -84,19 +83,19 @@ The `sql/queries.sql` file solves the following problems using joins, window fun
 
 ---
 
-## 🛠️ Tools & Concepts Used
+##  Tools & Concepts Used
 - **SQL** (window functions, CTEs, subqueries, conditional aggregation, date/time functions)
 - Relational data modeling & ER diagramming
 - Data quality / integrity validation
 
 ---
 
-## 🚀 How to Use
+##  How to Use
 1. Create the schema using `sql/schema.sql`
 2. Load the CSVs from `data/` into their respective tables
 3. Run the queries in `sql/queries.sql` against your database (MySQL syntax)
 
 ---
 
-## 📌 Notes
+##  Notes
 This project is built on a synthetically generated dataset for learning and portfolio purposes. Figures (amounts, timings, ratings) are illustrative and not sourced from a real delivery platform.
